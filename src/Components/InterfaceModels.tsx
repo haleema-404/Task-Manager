@@ -62,4 +62,11 @@ interface AuthContextType{
     logout: () => void;
 }
 
-export type {UsersModel, LoginModel, TaskModel, JWT_Token, DisplayTaskModel, CalendarTask, User, AuthContextType }
+// FOR CHANGE PASSWORD
+interface ChangePasswordInterface{
+    currentPass: string;
+    newPassword: string;
+    confirmPass: string;
+}
+
+export type {UsersModel, LoginModel, TaskModel, JWT_Token, DisplayTaskModel, CalendarTask, User, AuthContextType, ChangePasswordInterface }

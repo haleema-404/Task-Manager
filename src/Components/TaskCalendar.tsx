@@ -27,11 +27,23 @@ interface TaskCalendarProps {
     events: CalendarEventItem[];
     onDeleteTask: (task_title: string) => Promise<void> | void;
     onEditTask: (task: any) => Promise<void> | void;
+    onMonthChange: (month: number, year: number) => void;
 }
 // ??????????????????????
-export const TaskCalendar: React.FC<TaskCalendarProps> = ({events, onDeleteTask, onEditTask }) => {
+export const TaskCalendar: React.FC<TaskCalendarProps> = ({events, onDeleteTask, onEditTask, onMonthChange }) => {
     // line13-- we'll here take DisplayTaskModel as the type for the selected task
     const [selectedTask, setSelectedTask] = useState<DisplayTaskModel | null>(null);
+
+    const handleDatesSet = (dateInfo: any) => {
+        // .view.currentStart tells the calendar to display tasks from the month view start and not the grid view start
+        // as the grid view start may include some of the days of prev months (.start used for this)
+        const visibleDate = dateInfo.view.currentStart;
+        const newMonth = visibleDate.getMonth() + 1;
+        const newYear = visibleDate.getFullYear();
+        
+        // Pass it up to the parent component!
+        onMonthChange(newMonth, newYear);
+    };
 
     // 4. Extract original task on event click
     const handleEventClick = (info: any) => {
@@ -60,12 +72,13 @@ export const TaskCalendar: React.FC<TaskCalendarProps> = ({events, onDeleteTask,
                 right: '',
                 }}
                 events={events}
+                datesSet={handleDatesSet}
                 eventClick={handleEventClick}
                 height="75vh"
             />
             {/* Detail Modal */}
             <Modal open={!!selectedTask} onClose={() => setSelectedTask(null)}>
-                <ModalDialog variant="outlined" size="md">
+                <ModalDialog variant="soft" size="md">
                 {selectedTask && (
                     <Box>
                         {/* Modal displayed for the Task when a user clicks on the task name */}
@@ -82,7 +95,7 @@ export const TaskCalendar: React.FC<TaskCalendarProps> = ({events, onDeleteTask,
                             variant="outlined"
                             color="danger"
                             onClick={() => {
-                                onDeleteTask(String(selectedTask.id));
+                                onDeleteTask(String(selectedTask.task_title)); //passing title so it would know to delete relative to the title name
                                 setSelectedTask(null);
                             }}
                             >
