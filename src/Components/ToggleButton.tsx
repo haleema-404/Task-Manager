@@ -10,6 +10,8 @@ interface ViewModeModal{
 }
 
 const ToggleButton: React.FC<ViewModeModal> = ({currentView, onViewChange}) => {
+
+    // const isActive = "table" || "calendar" ;
     return (
         <Box>
             <ToggleButtonGroup
@@ -19,8 +21,28 @@ const ToggleButton: React.FC<ViewModeModal> = ({currentView, onViewChange}) => {
                     onViewChange(newValue as ViewMode)
                 }
             }}
-            variant="outlined"
+            variant="plain"
+            // color="primary"
             size="sm" 
+            sx={{
+                // border: 'solid 2px #8C6D58', 
+                '& > button[aria-pressed="true"]': {
+                    // when active
+                    bgcolor: '#4A3525',
+                    color: '#ffffff',
+                    borderColor: '#4A3525',
+                },
+                '& > button[aria-pressed="false"]': {
+                    bgcolor: '#ffffff',
+                    color: '#4A3525',
+                    borderColor: '#4A3525',
+                    transition: 'background-color 0.2s ease',
+                    '&:hover': {
+                        bgcolor: '#8C6D58',
+                        color: '#FFFFFF'
+                    }
+                }
+            }}
             >
                 <Button value="table" startDecorator={<TableChart />} >Table</Button>
                 <Button value="calendar" startDecorator={<CalendarMonth />} >Calendar</Button>

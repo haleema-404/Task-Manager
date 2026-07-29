@@ -1,8 +1,7 @@
-import { Box, Button, FormControl, FormLabel, Input, Modal, ModalClose, ModalDialog, Sheet, Table, Textarea, Typography, IconButton, Avatar } from "@mui/joy";
+import { Box, Button, FormControl, FormLabel, Input, Modal, ModalClose, ModalDialog, Sheet, Table, Textarea, Typography, IconButton } from "@mui/joy";
 import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
 import AssignmentTurnedIn from '@mui/icons-material/AssignmentTurnedIn'
-import LogoutIcon from "@mui/icons-material/LogOut";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import KeyboardArrowLeft from "@mui/icons-material/KeyboardArrowLeft";
@@ -30,7 +29,7 @@ function TodoList(){
     // ----------------- Holds the task currently being edited. If null, modal is closed or in "Add Mode"
     const [editingTask, setEditingTask] = useState<DisplayTaskModel | null>(null);
     // Handling the auth protection
-    const{activeUser, logout} = useAuth() 
+    const{activeUser} = useAuth() 
     // ----------------- State to display the Tasks to the user screen 
     const [displayTask, setDisplayTask] = useState<DisplayTaskModel[]>([])
     const [calendarTask, setCalendarTask] = useState<DisplayTaskModel[]>([])
@@ -74,7 +73,6 @@ function TodoList(){
             
             // 2. Map backend response to your state (using the new dictionary format)
             setDisplayTask(data.tasks);
-            console.log(data.total_tasks, data.page, data.pageSize);
             // 3. Store total items in state to calculate your pagination pages dynamically
             setTotalItems(data.total_tasks); 
         } catch (error) {
@@ -90,16 +88,13 @@ function TodoList(){
         }
 
         try{
-            console.log("call gone")
             const response = await api.get('/getCalendarTasks', {
                 params: {
                     month: currentMonth,
                     year: currentYear
                 }
             });
-            console.log("call not incoming")
             const data = response.data;
-            console.log(data)
             setCalendarTask(data.tasks)
 
         } catch (error) {
@@ -139,7 +134,6 @@ function TodoList(){
             });
             // First checking if it is a new task or a one being edited
             if(editingTask){
-                console.log("Inside Editing Task")
                 const response = await api.put('/updateTask',
                 {
                     name: activeUser?.name,
@@ -193,7 +187,6 @@ function TodoList(){
     //  ----------------- DELETE BUTTON FUNCTIONALITY ----------------- 
     const deleteTask = async (task_title: string) => {
         // Dleting on the based on the logged in user email and the task title to avoide any confusion
-        console.log("reached Delete Task")
         try{
             const response = await api.delete('/deleteTask',{
                 params: {
@@ -240,178 +233,168 @@ function TodoList(){
         sx={{
             display: "flex",
             flexDirection: "column",           
-            gap: 0,
             px: 2,
-            py: 2,
-            bgcolor: "white",
+            py: 1,
+            // bgcolor: "#86f5db",
             }}>
+                {/* Header part 1 */}
             <Box sx={{display: "flex", 
                 flexDirection: 'row',
                 alignContent: "center",
                 justifyContent: "space-between",
-                // bgcolor: "red",
-                p: 1,
+                p: 0.5,
             }}>
                 <Typography level="h2" textColor="black"
                 startDecorator={<AssignmentTurnedIn />}
                 >Your Personal Task Manager</Typography>
-                <Button onClick={ logout }
-                    color="primary"
-                    size="md"
-                    variant="solid"
-                    startDecorator={<LogoutIcon />}
-                    sx={{
-                        bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
-                    }}
-                > 
-                Logout
-                </Button>
                 <ProfileDropdown />
-                {/* <IconButton>
-                    <Avatar>L</Avatar>
-                </IconButton> */}
             </Box>
+                {/* Header part 2 */}
             <Box sx={{display: "flex", 
-                flexDirection: 'row',
-                alignContent: "center",
-                justifyContent: "right",
-                // bgcolor: "yellow",
-                p: 1,
-                gap: 5,
+                // bgcolor: 'lightblue',
+                flexDirection: 'column',
+                gap: 1,
                 }}>
-                <FormControl id="search-input">
+                
+                <Box sx={{display: "flex", 
+                    // bgcolor: 'yellowgreen',
+                    flexDirection: 'row',
+                    alignContent: "center",
+                    justifyContent: "right",
+                    p: 0.5,
+                    gap: 1,}}>
+                    <FormControl id="search-input">
                     <Input
-                    startDecorator={<SearchIcon />}
-                    sx={{
-                        bgcolor: "#f1eeee",
-                        color: "black",
-                        boxShadow: 'none',
-                    }}
-                    placeholder="Search your tasks"
-                    type="search"
-                    value={searchVal}
-                    onChange={(event) => {
-                        const newValue = event.target.value;
-                        setSearchVal(newValue);
-                        
-                        // Note: Right now this calls the API on every keystroke. 
-                        // We will look at actual "debouncing" if it causes backend lag.
-                        // displayTasks(true); 
-                    }}
-                />
-                </FormControl>
-                
-                <Button
-                    onClick={() => setOpen(true)}
-                    size="md"
-                    variant="solid"
-                    startDecorator={<AddIcon />}
-                    sx={{
-                        bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
-                    }}
-                > 
-                Add Task
-                </Button>
-                {/* the modal that will open when user needs to add a new task */}
-                <Modal open={open} onClose={() => setOpen(false)}>
-                    <ModalDialog layout="center">
-                        <ModalClose variant="plain" sx={{ m: 1 }} />    {/*This wil automatically put on the cloe button operation for the modal*/}
-                            <Typography level="h4" >Add New Task </Typography>
+                        startDecorator={<SearchIcon />}
+                        sx={{
+                            bgcolor: "#f1eeee",
+                            color: "black",
+                            boxShadow: 'none',
+                        }}
+                        placeholder="Search your tasks"
+                        type="search"
+                        value={searchVal}
+                        onChange={(event) => {
+                            const newValue = event.target.value;
+                            setSearchVal(newValue);
+                            
+                            // Note: Right now this calls the API on every keystroke. 
+                        }}
+                    />
+                    </FormControl>
+                    <Button
+                        onClick={() => setOpen(true)}
+                        size="md"
+                        variant="solid"
+                        startDecorator={<AddIcon />}
+                        sx={{
+                            bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
+                        }}
+                    > 
+                    Add Task
+                    </Button>
+                    {/* the modal that will open when user needs to add a new task */}
+                    <Modal open={open} onClose={() => setOpen(false)}>
+                        <ModalDialog layout="center"
+                        sx={{
+                            backgroundColor: '#f5f0ea',
+                        }}>
+                            <ModalClose variant="plain" sx={{ m: 1, 
+                                '&:hover':{bgcolor: "#f3f3f3"},
+                                // bgcolor: 'red',
+                            }} />    {/*This wil automatically put on the cloe button operation for the modal*/}
+                                <Typography level="h4" >Add New Task </Typography>
 
-                            <form onSubmit={handleSubmit}>
-                                <FormControl required>
-                                <FormLabel sx={{mt: 2, color: '#F4F1EA', }}>Title</FormLabel>
-                                <Input sx={{
-                                    bgcolor: "white",
-                                    color: "black",
-                                    border: "none",
-                                    width: 300,
-                                //     '&:focus-within::before': {
-                                //         // This acts as the focus border/outline ring
-                                //         boxShadow: '0 0 0 2px #9c7c67',
-                                // },
-                                }}
-                                    type="text"
-                                    placeholder="Enter task title"
-                                    name="title"
-                                    value={TaskData.title}
-                                    onChange={handleChange}
-                                />
+                                <form onSubmit={handleSubmit}>
+                                    <FormControl required>
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Title</FormLabel>
+                                    <Input sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 300,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        type="text"
+                                        placeholder="Enter task title"
+                                        name="title"
+                                        value={TaskData.title}
+                                        onChange={handleChange}
+                                    />
+                                    </FormControl>
+
+                                    <FormControl required>
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Description</FormLabel>
+                                    <Textarea minRows={2} sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 300,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        placeholder="Task Description"
+                                        name="description"
+                                        value={TaskData.description}
+                                        onChange={handleChange}
+                                    />
+                                    </FormControl>
+
+                                    <FormControl required>
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Start Date</FormLabel>
+                                    <Input sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 300,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        type="date"
+                                        name="startDate"
+                                        value={TaskData.startDate}
+                                        onChange={handleChange}
+                                    />
                                 </FormControl>
 
                                 <FormControl required>
-                                <FormLabel sx={{mt: 2, color: '#F4F1EA', }}>Description</FormLabel>
-                                <Textarea minRows={2} sx={{
-                                    bgcolor: "white",
-                                    color: "black",
-                                    border: "none",
-                                    width: 300,
-                                //     '&:focus-within::before': {
-                                //         // This acts as the focus border/outline ring
-                                //         boxShadow: '0 0 0 2px #9c7c67',
-                                // },
-                                }}
-                                    placeholder="Task Description"
-                                    name="description"
-                                    value={TaskData.description}
-                                    onChange={handleChange}
-                                />
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>End Date</FormLabel>
+                                    <Input sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 300,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        type="date"
+                                        name="endDate"
+                                        value={TaskData.endDate}
+                                        onChange={handleChange}
+                                    />
                                 </FormControl>
 
-                                <FormControl required>
-                                <FormLabel sx={{mt: 2, color: '#F4F1EA', }}>Start Date</FormLabel>
-                                <Input sx={{
-                                    bgcolor: "white",
-                                    color: "black",
-                                    border: "none",
-                                    width: 300,
-                                //     '&:focus-within::before': {
-                                //         // This acts as the focus border/outline ring
-                                //         boxShadow: '0 0 0 2px #9c7c67',
-                                // },
-                                }}
-                                    type="date"
-                                    name="startDate"
-                                    value={TaskData.startDate}
-                                    onChange={handleChange}
-                                />
-                            </FormControl>
+                                <Button
+                                type="submit"
+                                    color="primary"
+                                    size="md"
+                                    variant="solid"
+                                    sx={{justifyContent: "center", my: 3,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.2)',
+                                        bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
+                                    }}
+                                > 
+                                Save Chages
+                                </Button>
+                                </form>
+                            </ModalDialog>
+                    </Modal>
+                </Box>
 
-                            <FormControl required>
-                                <FormLabel sx={{mt: 2, color: '#F4F1EA', }}>End Date</FormLabel>
-                                <Input sx={{
-                                    bgcolor: "white",
-                                    color: "black",
-                                    border: "none",
-                                    width: 300,
-                                //     '&:focus-within::before': {
-                                //         // This acts as the focus border/outline ring
-                                //         boxShadow: '0 0 0 2px #9c7c67',
-                                // },
-                                }}
-                                    type="date"
-                                    name="endDate"
-                                    value={TaskData.endDate}
-                                    onChange={handleChange}
-                                />
-                            </FormControl>
-
-                            <Button
-                            type="submit"
-                                color="primary"
-                                size="md"
-                                variant="solid"
-                                sx={{justifyContent: "center", my: 3,
-                                bgcolor: "#b62f0d", '&:hover':{bgcolor: "#b62f0de7" ,}
-                                }}
-                            > 
-                            Save Chages
-                            </Button>
-                            </form>
-                        </ModalDialog>
-                </Modal>
-                
-                <Box>
+                <Box sx={{display: "flex",
+                    // bgcolor: 'lightgreen',
+                    flexDirection: 'row',
+                    alignContent: "center",
+                    justifyContent: "right",
+                    p: 0.5,
+                    gap: 5,}}>
                     {/* Adding the toggle button */}
                     <ToggleButton
                     // adding the props as defined by the FC
@@ -427,20 +410,21 @@ function TodoList(){
         <Box>
             <Box
             sx={{ 
-                height: '715px', 
+                minHeight: '720px', 
                 p: 0, 
-                bgcolor: '#FAF8F5', // Soft, warm background
+                border: 'solid 1px #37271b',
+                // bgcolor: "#d7da96",
                 borderRadius: '12px' 
             }}
             >
             <Typography 
-                level="h4" 
+                level="h3" 
                 textAlign="center" 
                 sx={{ 
-                my: 3, 
-                color: '#4A3525', 
+                py: 2, 
+                color: '#37271b', 
                 fontWeight: 600, 
-                letterSpacing: '0.5px' 
+                letterSpacing: '0.5px',
                 }}
             > 
                 {activeUser?.name}'s Pending Tasks
@@ -450,8 +434,10 @@ function TodoList(){
                 size="md"
                 variant="plain"
                 sx={{
+                tableLayout: 'fixed',
+                width: '100%',
                 bgcolor: '#FFFFFF',
-                borderRadius: '8px',
+                borderRadius: '12px',
                 overflow: 'hidden',
                 boxShadow: '0 2px 10px rgba(74, 53, 37, 0.05)',
                 '& th': {
@@ -462,6 +448,7 @@ function TodoList(){
                     letterSpacing: '0.5px',
                     borderBottom: 'none',
                     py: 1.5,
+                    width: '17%',
                 },
                 '& td': {
                     borderColor: '#EFECE6', // Soft divider lines
@@ -472,26 +459,26 @@ function TodoList(){
                 '& tbody tr': {
                     transition: 'background-color 0.2s ease',
                     '&:hover': {
-                    bgcolor: '#F5F0EB', // Soft cream row hover
+                    bgcolor: '#f4f7b1',
                     },
                 },
                 }}
             >
                 <thead>
                 <tr>
-                    <th>Title</th>
+                    <th style={{paddingLeft: 40,}}>Title</th>
                     <th>Description</th>
                     <th>Starts At</th>
                     <th>Ends At</th>
                     <th>Created At</th>
-                    <th style={{ textAlign: 'center' }}>Actions</th>
+                    <th>Actions</th>
                 </tr>
                 </thead>
                 <tbody>
                 {displayTask.length > 0 ? (
                     displayTask.map((taskItem) => (
                     <tr key={taskItem.id}>
-                        <td style={{ fontWeight: 600, color: '#3A291D' }}>
+                        <td style={{ fontWeight: 600, color: '#3A291D', paddingLeft: 40 }}>
                         {taskItem.task_title}
                         </td>
                         <td>{taskItem.task_description}</td>
@@ -499,7 +486,7 @@ function TodoList(){
                         <td>{taskItem.ends_at}</td>
                         <td>{taskItem.created_at}</td>
                         <td>
-                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'left', gap: 1 }}>
                             {/* EDIT BUTTON */}
                             <IconButton
                             size="sm"
@@ -516,7 +503,7 @@ function TodoList(){
                             sx={{
                                 color: '#8C6D58',
                                 '&:hover': { 
-                                bgcolor: '#EAE1D8', 
+                                bgcolor: '#f4f7b1', 
                                 color: '#4A3525' 
                                 },
                             }}
@@ -530,7 +517,7 @@ function TodoList(){
                             sx={{
                                 color: '#A0402C',
                                 '&:hover': { 
-                                bgcolor: '#FCEBE6', 
+                                bgcolor: '#f4f7b1', 
                                 color: '#7A2210' 
                                 },
                             }}
@@ -588,7 +575,8 @@ function TodoList(){
                     sx={{
                     color: '#FFFFFF',
                     '&:hover': {
-                    bgcolor: '#5C4A3E', // Slightly lighter brown hover
+                        bgcolor: '#5C4A3E',
+                        color: '#FFFFFF'
                     },
                     }}
                     >
@@ -610,7 +598,8 @@ function TodoList(){
                             bgcolor: isActive ? '#FFFFFF' : 'transparent',
                             color: isActive ? '#5C4A3E' : '#FFFFFF',
                             '&:hover': {
-                                bgcolor: isActive ? '#FFFFFF' : '#5C4A3E'
+                                bgcolor: isActive ? '#FFFFFF' : '#5C4A3E',
+                                color: isActive ? '' : '#FFFFFF'
                             }
                         }}
                         >
@@ -627,7 +616,8 @@ function TodoList(){
                     sx={{
                         color: '#FFFFFF', 
                         '&:hover': {
-                            bgcolor: '#5C4A3E'
+                            bgcolor: '#5C4A3E',
+                            color: '#FFFFFF'
                         }
                     }}
                     >

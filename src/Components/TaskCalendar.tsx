@@ -59,6 +59,28 @@ export const TaskCalendar: React.FC<TaskCalendarProps> = ({events, onDeleteTask,
             borderRadius: 'md',
             boxShadow: 'sm',
             backgroundColor: 'background.surface',
+            color: '#19170b',
+            // CSS CUSTOM PROPERTY aka CSS VARIABLE
+            // '--' tells the browser 'it is a user defined variable' and the 'fc' ahead stands for Full Calendar
+            // the remaining is the descriptive name tellng what the variable is controlling
+            '--fc-today-bg-color': '#d1c3b5',
+            '& .fc-button:disabled': {
+                background: '#3e1f00',
+                borderColor: '#3e1f00',
+            },
+            '--fc-event-bg-color': '#7d6442',
+            '--fc-event-border-color': '#7d6442',
+            '& .fc-event': { 
+                cursor: 'pointer',
+            },
+            '--fc-button-bg-color':  '#4A3525',
+            '--fc-button-hover-bg-color':  '#5a402d',
+            '--fc-button-active-bg-color':  '#725139',
+            '--fc-button-active-border':  'none',
+            '& .fc-button:active, .fc-button:focus': {
+                outline: 'none !important',
+                // box-shadow: 'none !important',
+            }
         }}
         >
             {/* We don't have to create the whole calendar layout ourself, the built-in library "FullCalendar"
@@ -67,14 +89,14 @@ export const TaskCalendar: React.FC<TaskCalendarProps> = ({events, onDeleteTask,
                 plugins={[dayGridPlugin, interactionPlugin]}
                 initialView="dayGridMonth"
                 headerToolbar={{
-                left: 'prev next today',
+                left: 'prev today',
                 center: 'title',
-                right: '',
+                right: 'next',
                 }}
                 events={events}
                 datesSet={handleDatesSet}
                 eventClick={handleEventClick}
-                height="75vh"
+                height="80vh"
             />
             {/* Detail Modal */}
             <Modal open={!!selectedTask} onClose={() => setSelectedTask(null)}>

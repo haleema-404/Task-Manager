@@ -2,8 +2,8 @@ import { Alert, Button, FormControl, FormLabel, Input, Sheet, Typography } from 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ChangePasswordInterface } from "../Components/InterfaceModels";
-import { Visibility } from "@mui/icons-material";
 import api from "../API/api";
+import { useAuth } from "../Components/AuthContext";
 
 function Login (){
     
@@ -14,6 +14,7 @@ function Login (){
     })
     const[errorMessage, setErrorMessage] = useState("")
     const naviagte = useNavigate()
+    const{activeUser} = useAuth();
     const goBack = () => {
         naviagte('/')
     }
@@ -27,31 +28,35 @@ function Login (){
             [name]: value
         })
     }
-// ------------- HAndling LogIn ------------------
+// ------------- HAndling Password change ------------------
     const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         // VALIDATIONS
         if(formValues.newPassword !== formValues.confirmPass){
             setErrorMessage("Your new password does not match the confirm password.");
+            return;
         }
         if(formValues.newPassword === formValues.currentPass){
             setErrorMessage("Your new password should not match the current password.");
+            return;
         }
-        // try{
-        //     const response = await api.post('/changePassword',{
-        //         newPassword: formValues.newPassword,
-        //         confirmPassword: formValues.confirmPass,
-        //     },
-        //     {
-        //         params: {
-        //             currentPassword: formValues.currentPass,
-        //         }
-        //     });
-        //     const data = response.data;
-        // }
-        // catch (error){
-        //     console.log("Error: ", error)
-        // }
+        setErrorMessage("")
+        try{
+            const payload = {
+                name: activeUser?.name,
+                email: activeUser?.email,
+                password: formValues.newPassword,
+                currentPassword: formValues.currentPass,
+            }
+            const response = await api.put('/changePassword', payload );
+            const data = response.data;
+            console.log(data)
+            alert("Password Updated")
+        }
+        catch (error){
+            console.log("Error: ", error)
+        }
+        naviagte('/')
     };
 
     return (
@@ -75,7 +80,7 @@ function Login (){
                 m: 'auto',
                 color: '#F4F1EA',
             }}>
-                Change Password <Visibility />
+                Change Password
             </Typography>
             <form onSubmit={handleSubmit}>
                 <FormControl required>
