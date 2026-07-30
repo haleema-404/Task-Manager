@@ -67,9 +67,10 @@ function SignUp (){
             alert(data.message);
             navigate('/Login');
 
-        } catch (error) {           //Now if the error occurs ; how to deal with it
+        } catch (error: any) {           //Now if the error occurs ; how to deal with it
             console.error("Backend connection error:", error);
-            setErrorMessage("Could notconnect to the server.");
+            const serverMsg = error.response.data.detail
+            setErrorMessage(serverMsg);
         }
     }
 
@@ -91,13 +92,14 @@ function SignUp (){
                 gap: 3,         // Standardized spacing between elements
             }}
         >
-            <Typography level="h2" sx={{
-                my: 2,
-                m: 'auto',
-                color: '#F4F1EA',
-            }}>
-                Sign Up
+            <div style={{ textAlign: 'center' }}>
+            <Typography level="h3" sx={{ color: '#F4F1EA', mb: 0.5, fontWeight: 'xl' }}>
+                Welcome!
             </Typography>
+            <Typography level="body-sm" sx={{ color: 'rgba(244, 241, 234, 0.7)' }}>
+                Please enter your details to sign up.
+            </Typography>
+        </div>
             <form onSubmit={handleSubmit}>
 
                 <FormControl required>

@@ -1,5 +1,6 @@
 import { Box, Button, FormControl, FormLabel, Input, Modal, ModalClose, ModalDialog, Sheet, Table, Textarea, Typography, IconButton } from "@mui/joy";
 import AddIcon from '@mui/icons-material/Add';
+import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
 import SearchIcon from '@mui/icons-material/Search';
 import AssignmentTurnedIn from '@mui/icons-material/AssignmentTurnedIn'
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -8,12 +9,13 @@ import KeyboardArrowLeft from "@mui/icons-material/KeyboardArrowLeft";
 import KeyboardArrowRight from "@mui/icons-material/KeyboardArrowRight";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom"
-import { type TaskModel, type DisplayTaskModel } from "../Components/InterfaceModels.tsx";
+import { type TaskModel, type DisplayTaskModel, type SharedTaskModel } from "../Components/InterfaceModels.tsx";
 import api from '../API/api.ts'
 import { useAuth } from "../Components/AuthContext.tsx";
 import { ToggleButton, type ViewMode } from "../Components/ToggleButton.tsx";
 import { TaskCalendar } from "../Components/TaskCalendar.tsx";
 import ProfileDropdown from "../Components/ProfileDropdown.tsx";
+// import SharedTasks from "../Components/SharedTasks.tsx";
 
 function TodoList(){
     // ============ STATES DECLARATIONS ==========
@@ -25,7 +27,17 @@ function TodoList(){
         description: "",
         startDate: "",
         endDate: ""
+    });
+    // ------------------ Shared Task State -----------------------
+    const[sharedOpen, setSharedOpen] = useState<boolean>(false)
+    const[sharedTaskData, setSharedTaskData] = useState<SharedTaskModel>({
+        title: "",
+        description: "",
+        startDate: "",
+        endDate: "",
+        memberEmails: [""],
     })
+
     // ----------------- Holds the task currently being edited. If null, modal is closed or in "Add Mode"
     const [editingTask, setEditingTask] = useState<DisplayTaskModel | null>(null);
     // Handling the auth protection
@@ -123,15 +135,14 @@ function TodoList(){
             event.preventDefault();
         }
         try {
-
-            console.log("Sending to backend:", {
-                name: activeUser?.name,
-                email: activeUser?.email,
-                title: TaskData.title,
-                description: TaskData.description,
-                start_date: TaskData.startDate,
-                end_date: TaskData.endDate
-            });
+            // console.log("Sending to backend:", {
+            //     name: activeUser?.name,
+            //     email: activeUser?.email,
+            //     title: TaskData.title,
+            //     description: TaskData.description,
+            //     start_date: TaskData.startDate,
+            //     end_date: TaskData.endDate
+            // });
             // First checking if it is a new task or a one being edited
             if(editingTask){
                 const response = await api.put('/updateTask',
@@ -184,6 +195,65 @@ function TodoList(){
             console.error("Backend connection error:", error);
         }
     }
+    const handleShareChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const name = event.target.name;
+        const value = event.target.value;
+        setSharedTaskData({...sharedTaskData, //making a copy of the prev data
+            [name]: value
+        })
+    }
+    // ----------------- ADDING NEW EMAIL ------------
+    const addNewEmail = () => {
+        setSharedTaskData({
+            ...sharedTaskData, //saving the previously entered data in the fieds
+            memberEmails: [...sharedTaskData.memberEmails, ""] //this apparently adds a new field
+        });
+    }
+    const handleEmailChange = (index: number, value: string) => {
+        const updatedEmails = [...sharedTaskData.memberEmails];
+        updatedEmails[index] = value; // Target specific email input field
+        setSharedTaskData({
+            ...sharedTaskData,
+            memberEmails: updatedEmails
+        });
+    }
+    // ----------------- SUBMITING -------------
+    const handleShareSubmit = async (event: any) => {
+        if(event && typeof event.preventDefault === "function"){
+            event.preventDefault();
+        }
+        try{
+            const payload = {
+                name: activeUser?.name,
+                title: sharedTaskData.title,
+                description: sharedTaskData.description,
+                start_date: new Date(sharedTaskData.startDate).toISOString(), 
+                end_date: new Date(sharedTaskData.endDate).toISOString(),
+                member_emails: sharedTaskData.memberEmails
+            }
+
+            const response = await api.post('/ShareTask', payload);
+
+            const data = response.data;
+            console.log("Shared Task Added: ", data);
+            setSharedOpen(false);
+            displayTasks();
+
+            setSharedTaskData({
+                title: "",
+                description: "",
+                startDate: "",
+                endDate: "",
+                memberEmails: [""]
+            })
+        }
+        catch(error: any){
+            console.log("Backend connection error: ", error);
+            const errorMessage = error.response.data.detail || "Failed to share task. Please check the email addresses.";
+            console.log(errorMessage);
+        }
+
+    }
     //  ----------------- DELETE BUTTON FUNCTIONALITY ----------------- 
     const deleteTask = async (task_title: string) => {
         // Dleting on the based on the logged in user email and the task title to avoide any confusion
@@ -235,9 +305,8 @@ function TodoList(){
             flexDirection: "column",           
             px: 2,
             py: 1,
-            // bgcolor: "#86f5db",
             }}>
-                {/* Header part 1 */}
+                {/* ------- Header part 1 */}
             <Box sx={{display: "flex", 
                 flexDirection: 'row',
                 alignContent: "center",
@@ -249,7 +318,7 @@ function TodoList(){
                 >Your Personal Task Manager</Typography>
                 <ProfileDropdown />
             </Box>
-                {/* Header part 2 */}
+                {/* ------- Header part 2 */}
             <Box sx={{display: "flex", 
                 // bgcolor: 'lightblue',
                 flexDirection: 'column',
@@ -386,6 +455,165 @@ function TodoList(){
                                 </form>
                             </ModalDialog>
                     </Modal>
+{/* ====================================================================================================================== */}
+{/* ====================================================================================================================== */}
+                    <Button
+                        onClick={() => setSharedOpen(true)}
+                        size="md"
+                        variant="solid"
+                        startDecorator={<PeopleAltIcon />}
+                        sx={{
+                            bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
+                        }}
+                    > 
+                    Add Shared Task
+                    </Button>
+                    {/* <SharedTasks /> */}
+                    <Modal open={sharedOpen} onClose={() => setSharedOpen(false)}>
+                        <ModalDialog layout="center"
+                        sx={{
+                            backgroundColor: '#f5f0ea',
+                        }}>
+                            <ModalClose variant="plain" sx={{ m: 1, 
+                                '&:hover':{bgcolor: "#f3f3f3"},
+                                // bgcolor: 'red',
+                            }} />    {/*This wil automatically put on the cloe button operation for the modal*/}
+                                <Typography level="h4" >Add Shared Task </Typography>
+
+                                <form onSubmit={handleShareSubmit}
+                                style={{width: 350}}>
+                                    <FormControl required>
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Title</FormLabel>
+                                    <Input sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 350,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        type="text"
+                                        placeholder="Enter task title"
+                                        name="title"
+                                        value={sharedTaskData.title}
+                                        onChange={handleShareChange}
+                                    />
+                                    </FormControl>
+
+                                    <FormControl required>
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Description</FormLabel>
+                                    <Textarea minRows={2} sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 350,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        placeholder="Task Description"
+                                        name="description"
+                                        value={sharedTaskData.description}
+                                        onChange={handleShareChange}
+                                    />
+                                    </FormControl>
+
+                                    <FormControl required>
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Start Date</FormLabel>
+                                    <Input sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 350,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        type="date"
+                                        name="startDate"
+                                        value={sharedTaskData.startDate}
+                                        onChange={handleShareChange}
+                                    />
+                                </FormControl>
+
+                                <FormControl required>
+                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>End Date</FormLabel>
+                                    <Input sx={{
+                                        bgcolor: "white",
+                                        color: "black",
+                                        border: "none",
+                                        width: 350,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                    }}
+                                        type="date"
+                                        name="endDate"
+                                        value={sharedTaskData.endDate}
+                                        onChange={handleShareChange}
+                                    />
+                                </FormControl>
+
+                                {/* Render dynamic email inputs */}
+                                {sharedTaskData.memberEmails.map((email, index) => (
+                                    <FormControl key={index} required>
+                                        <FormLabel sx={{ mt: 2, color: '#37271b' }}>Member {index + 1}</FormLabel>
+                                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                                            <Input 
+                                                sx={{
+                                                    bgcolor: "white",
+                                                    color: "black",
+                                                    border: "none",
+                                                    width: index > 0 ? "300px" : "350px",
+                                                    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                                }}
+                                                type="email"
+                                                placeholder="Member email"
+                                                value={email}
+                                                onChange={(e) => handleEmailChange(index, e.target.value)}
+                                            />
+                                            {index > 0 && (
+                                                <Button 
+                                                    type="button" 
+                                                    color="danger" 
+                                                    variant="soft"
+                                                    onClick={() => {
+                                                        const filtered = sharedTaskData.memberEmails.filter((_, i) => i !== index);
+                                                        setSharedTaskData({ ...sharedTaskData, memberEmails: filtered });
+                                                    }}
+                                                >
+                                                    ✕
+                                                </Button>
+                                            )}
+                                        </Box>
+                                    </FormControl>
+                                ))}
+                                
+                                <Button
+                                    type="button"
+                                    onClick={addNewEmail}
+                                    color="primary"
+                                    size="md"
+                                    variant="solid"
+                                    sx={{justifyContent: "center", my: 3,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.2)',
+                                        mr: 2,
+                                        bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
+                                    }}
+                                > 
+                                Add member
+                                </Button>
+
+                                <Button
+                                type="submit"
+                                    color="primary"
+                                    size="md"
+                                    variant="solid"
+                                    sx={{justifyContent: "center", my: 3,
+                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.2)',
+                                        bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
+                                    }}
+                                > 
+                                Save Chages
+                                </Button>
+                                </form>
+                            </ModalDialog>
+                    </Modal>
+{/* ======================================================================================================================= */}
+{/* ======================================================================================================================= */}
                 </Box>
 
                 <Box sx={{display: "flex",
