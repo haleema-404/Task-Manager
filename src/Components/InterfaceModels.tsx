@@ -20,6 +20,14 @@ interface TaskModel{
     endDate: string;
 }
 
+interface SharedTaskModel{
+    title: string;
+    description: string;
+    startDate: string; //DATE
+    endDate: string;
+    memberEmails: string[];
+}
+
 interface JWT_Token{
     name: string,
     email: string,
@@ -69,4 +77,4 @@ interface ChangePasswordInterface{
     confirmPass: string;
 }
 
-export type {UsersModel, LoginModel, TaskModel, JWT_Token, DisplayTaskModel, CalendarTask, User, AuthContextType, ChangePasswordInterface }
+export type {UsersModel, LoginModel, TaskModel, SharedTaskModel, JWT_Token, DisplayTaskModel, CalendarTask, User, AuthContextType, ChangePasswordInterface }
