@@ -66,13 +66,14 @@ function Login (){
                 gap: 3,         // Standardized spacing between elements
             }}
         >
-            <Typography level="h2" sx={{
-                my: 2,
-                m: 'auto',
-                color: '#F4F1EA',
-            }}>
-                Login
-            </Typography>
+            <div style={{ textAlign: 'center' }}>
+                <Typography level="h3" sx={{ color: '#F4F1EA', mb: 0.5, fontWeight: 'xl' }}>
+                    Welcome Back
+                </Typography>
+                <Typography level="body-sm" sx={{ color: 'rgba(244, 241, 234, 0.7)' }}>
+                    Please enter your details to log in.
+                </Typography>
+            </div>
             <form onSubmit={handleSubmit}>
 
                 <FormControl required>
