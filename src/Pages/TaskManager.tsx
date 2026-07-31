@@ -129,20 +129,20 @@ function TodoList(){
             [name]: value
         })
     }
-    // =============== Submitting a New Task or Handle editing an old Task to the backend ==================
+    // =============== NEW TASK ADDITION OR EDIT FUNCTIONS ==================
     const handleSubmit = async (event: any) => {
-        if(event && event.preventDefault === "function"){
+        if(event &&typeof event.preventDefault === "function"){
             event.preventDefault();
         }
         try {
-            // console.log("Sending to backend:", {
-            //     name: activeUser?.name,
-            //     email: activeUser?.email,
-            //     title: TaskData.title,
-            //     description: TaskData.description,
-            //     start_date: TaskData.startDate,
-            //     end_date: TaskData.endDate
-            // });
+            console.log("Sending to backend:", {
+                name: activeUser?.name,
+                email: activeUser?.email,
+                title: TaskData.title,
+                description: TaskData.description,
+                start_date: TaskData.startDate,
+                end_date: TaskData.endDate
+            });
             // First checking if it is a new task or a one being edited
             if(editingTask){
                 const response = await api.put('/updateTask',
@@ -195,6 +195,8 @@ function TodoList(){
             console.error("Backend connection error:", error);
         }
     }
+
+    // ========================== SHARED TASK FUNCTIONS =========================
     const handleShareChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const name = event.target.name;
         const value = event.target.value;
@@ -205,7 +207,7 @@ function TodoList(){
     // ----------------- ADDING NEW EMAIL ------------
     const addNewEmail = () => {
         setSharedTaskData({
-            ...sharedTaskData, //saving the previously entered data in the fieds
+            ...sharedTaskData, //saving the previously entered data 
             memberEmails: [...sharedTaskData.memberEmails, ""] //this apparently adds a new field
         });
     }
@@ -231,8 +233,8 @@ function TodoList(){
                 end_date: new Date(sharedTaskData.endDate).toISOString(),
                 member_emails: sharedTaskData.memberEmails
             }
-
-            const response = await api.post('/ShareTask', payload);
+            console.log("TO BACKEND: ", payload)
+            const response = await api.post('/shareTask', payload);
 
             const data = response.data;
             console.log("Shared Task Added: ", data);
@@ -468,10 +470,11 @@ function TodoList(){
                     > 
                     Add Shared Task
                     </Button>
-                    {/* <SharedTasks /> */}
                     <Modal open={sharedOpen} onClose={() => setSharedOpen(false)}>
                         <ModalDialog layout="center"
                         sx={{
+                            maxHeight: 450,
+                            overflowY: 'auto',
                             backgroundColor: '#f5f0ea',
                         }}>
                             <ModalClose variant="plain" sx={{ m: 1, 
