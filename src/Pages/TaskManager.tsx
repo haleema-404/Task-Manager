@@ -1,6 +1,5 @@
-import { Box, Button, FormControl, FormLabel, Input, Modal, ModalClose, ModalDialog, Sheet, Table, Textarea, Typography, IconButton } from "@mui/joy";
+import { Box, Checkbox, Button, FormControl, FormLabel, Input, Modal, ModalClose, ModalDialog, Sheet, Table, Textarea, Typography, IconButton } from "@mui/joy";
 import AddIcon from '@mui/icons-material/Add';
-import PeopleAltIcon from '@mui/icons-material/PeopleAlt';
 import SearchIcon from '@mui/icons-material/Search';
 import AssignmentTurnedIn from '@mui/icons-material/AssignmentTurnedIn'
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -29,12 +28,12 @@ function TodoList(){
         endDate: ""
     });
     // ------------------ Shared Task State -----------------------
-    const[sharedOpen, setSharedOpen] = useState<boolean>(false)
+    const[isAllowedtoAdd, setIsAllowedtoAdd] = useState<boolean>(false)
     const[sharedTaskData, setSharedTaskData] = useState<SharedTaskModel>({
-        title: "",
-        description: "",
-        startDate: "",
-        endDate: "",
+        // title: "",
+        // description: "",
+        // startDate: "",
+        // endDate: "",
         memberEmails: [""],
     })
 
@@ -134,18 +133,11 @@ function TodoList(){
         if(event &&typeof event.preventDefault === "function"){
             event.preventDefault();
         }
-        try {
-            console.log("Sending to backend:", {
-                name: activeUser?.name,
-                email: activeUser?.email,
-                title: TaskData.title,
-                description: TaskData.description,
-                start_date: TaskData.startDate,
-                end_date: TaskData.endDate
-            });
-            // First checking if it is a new task or a one being edited
-            if(editingTask){
-                const response = await api.put('/updateTask',
+
+        // First checking if it is a new task or a one being edited
+        if(editingTask){
+            try{
+                    const response = await api.put('/updateTask',
                 {
                     name: activeUser?.name,
                     email: activeUser?.email,
@@ -164,8 +156,60 @@ function TodoList(){
                 console.log( "Task Updated: ", data);
                 setOpen(false);
                 displayTasks();
+
+                setTaskData({
+                title: "",
+                description: "",
+                startDate: "",
+                endDate: ""
+            })
+
+            } catch (error: any){
+                console.error("Backend connection error:", error);
+                const errorMessage = error.response.data.detail
+                alert(errorMessage)
             }
-            else{
+        }
+        // If the user is creating a sharedtask
+        else if (isAllowedtoAdd){
+            try{
+                console.log("Reaching here!")
+                console.log("date beind send: ", TaskData.startDate, TaskData.endDate)
+                const payload = {
+                    name: activeUser?.name,
+                    title: TaskData.title,
+                    description: TaskData.description,
+                    start_date: new Date(TaskData.startDate).toISOString(), 
+                    end_date: new Date(TaskData.endDate).toISOString(),
+                    member_emails: sharedTaskData.memberEmails
+                }
+                console.log("TO BACKEND: ", payload)
+                const response = await api.post('/shareTask', payload);
+
+                const data = response.data;
+                console.log("Shared Task Added: ", data);
+                setOpen(false);
+                displayTasks();
+
+                setTaskData({
+                    title: "",
+                    description: "",
+                    startDate: "",
+                    endDate: "",
+                })
+                setSharedTaskData({
+                    memberEmails: [""]
+                })
+            }
+            catch(error: any){
+                console.log("Backend connection error: ", error);
+                const errorMessage = error.response.data.detail || "Failed to share task. Please check the email addresses.";
+                console.log(errorMessage);
+            }
+        }
+        // adding a new task
+        else{
+            try{
                 // send the signed in data to the fastAPI backend 
                 const response = await api.post('/taskmanager', {
                     name: activeUser?.name,
@@ -183,27 +227,23 @@ function TodoList(){
                 console.log("Task Added Successfully: ", data);
                 setOpen(false);
                 displayTasks();
+            
+                // Success handling 
+                setTaskData({
+                    title: "",
+                    description: "",
+                    startDate: "",
+                    endDate: ""
+                })
+            } catch(error: any){
+                console.error("Backend connection error:", error);
+                const errorMessage = error.response.data.detail
+                alert(errorMessage)
             }
-            // Success handling 
-            setTaskData({
-                title: "",
-                description: "",
-                startDate: "",
-                endDate: ""
-            })
-        } catch (error) {
-            console.error("Backend connection error:", error);
         }
     }
 
     // ========================== SHARED TASK FUNCTIONS =========================
-    const handleShareChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const name = event.target.name;
-        const value = event.target.value;
-        setSharedTaskData({...sharedTaskData, //making a copy of the prev data
-            [name]: value
-        })
-    }
     // ----------------- ADDING NEW EMAIL ------------
     const addNewEmail = () => {
         setSharedTaskData({
@@ -219,49 +259,14 @@ function TodoList(){
             memberEmails: updatedEmails
         });
     }
-    // ----------------- SUBMITING -------------
-    const handleShareSubmit = async (event: any) => {
-        if(event && typeof event.preventDefault === "function"){
-            event.preventDefault();
-        }
-        try{
-            const payload = {
-                name: activeUser?.name,
-                title: sharedTaskData.title,
-                description: sharedTaskData.description,
-                start_date: new Date(sharedTaskData.startDate).toISOString(), 
-                end_date: new Date(sharedTaskData.endDate).toISOString(),
-                member_emails: sharedTaskData.memberEmails
-            }
-            console.log("TO BACKEND: ", payload)
-            const response = await api.post('/shareTask', payload);
 
-            const data = response.data;
-            console.log("Shared Task Added: ", data);
-            setSharedOpen(false);
-            displayTasks();
-
-            setSharedTaskData({
-                title: "",
-                description: "",
-                startDate: "",
-                endDate: "",
-                memberEmails: [""]
-            })
-        }
-        catch(error: any){
-            console.log("Backend connection error: ", error);
-            const errorMessage = error.response.data.detail || "Failed to share task. Please check the email addresses.";
-            console.log(errorMessage);
-        }
-
-    }
     //  ----------------- DELETE BUTTON FUNCTIONALITY ----------------- 
     const deleteTask = async (task_title: string) => {
         // Dleting on the based on the logged in user email and the task title to avoide any confusion
-        try{
+        try{console.log("active suser name: ", activeUser?.name, task_title)
             const response = await api.delete('/deleteTask',{
                 params: {
+                    user_name: activeUser?.name,
                     task_title: task_title,
                 }
             });
@@ -442,116 +447,34 @@ function TodoList(){
                                     />
                                 </FormControl>
 
-                                <Button
-                                type="submit"
-                                    color="primary"
-                                    size="md"
-                                    variant="solid"
-                                    sx={{justifyContent: "center", my: 3,
-                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.2)',
-                                        bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
+                                <FormControl>
+                                    <Checkbox size="sm" label="Share your task?"
+                                    checked={isAllowedtoAdd}
+                                    // when the box is checked, the state is true
+                                    onChange={(e) => {
+                                        const checked = e.target.checked;
+                                        setIsAllowedtoAdd(checked);
+                                        
+                                        if (!checked) {
+                                            // If unchecked, clear out the member emails so fields disappear
+                                            setSharedTaskData({
+                                                ...sharedTaskData,
+                                                memberEmails: [] 
+                                            });
+                                        } else {
+                                            // Optional: Automatically add the first input field when checked
+                                            setSharedTaskData({
+                                                ...sharedTaskData,
+                                                memberEmails: [""]
+                                            });
+                                        }
                                     }}
-                                > 
-                                Save Chages
-                                </Button>
-                                </form>
-                            </ModalDialog>
-                    </Modal>
-{/* ====================================================================================================================== */}
-{/* ====================================================================================================================== */}
-                    <Button
-                        onClick={() => setSharedOpen(true)}
-                        size="md"
-                        variant="solid"
-                        startDecorator={<PeopleAltIcon />}
-                        sx={{
-                            bgcolor: "#5C4A3E", '&:hover':{bgcolor: "#6c5749" ,}
-                        }}
-                    > 
-                    Add Shared Task
-                    </Button>
-                    <Modal open={sharedOpen} onClose={() => setSharedOpen(false)}>
-                        <ModalDialog layout="center"
-                        sx={{
-                            maxHeight: 450,
-                            overflowY: 'auto',
-                            backgroundColor: '#f5f0ea',
-                        }}>
-                            <ModalClose variant="plain" sx={{ m: 1, 
-                                '&:hover':{bgcolor: "#f3f3f3"},
-                                // bgcolor: 'red',
-                            }} />    {/*This wil automatically put on the cloe button operation for the modal*/}
-                                <Typography level="h4" >Add Shared Task </Typography>
-
-                                <form onSubmit={handleShareSubmit}
-                                style={{width: 350}}>
-                                    <FormControl required>
-                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Title</FormLabel>
-                                    <Input sx={{
-                                        bgcolor: "white",
-                                        color: "black",
-                                        border: "none",
-                                        width: 350,
-                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-                                    }}
-                                        type="text"
-                                        placeholder="Enter task title"
-                                        name="title"
-                                        value={sharedTaskData.title}
-                                        onChange={handleShareChange}
-                                    />
-                                    </FormControl>
-
-                                    <FormControl required>
-                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Description</FormLabel>
-                                    <Textarea minRows={2} sx={{
-                                        bgcolor: "white",
-                                        color: "black",
-                                        border: "none",
-                                        width: 350,
-                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-                                    }}
-                                        placeholder="Task Description"
-                                        name="description"
-                                        value={sharedTaskData.description}
-                                        onChange={handleShareChange}
-                                    />
-                                    </FormControl>
-
-                                    <FormControl required>
-                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>Start Date</FormLabel>
-                                    <Input sx={{
-                                        bgcolor: "white",
-                                        color: "black",
-                                        border: "none",
-                                        width: 350,
-                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-                                    }}
-                                        type="date"
-                                        name="startDate"
-                                        value={sharedTaskData.startDate}
-                                        onChange={handleShareChange}
-                                    />
-                                </FormControl>
-
-                                <FormControl required>
-                                    <FormLabel sx={{mt: 2, color: '#37271b', }}>End Date</FormLabel>
-                                    <Input sx={{
-                                        bgcolor: "white",
-                                        color: "black",
-                                        border: "none",
-                                        width: 350,
-                                        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-                                    }}
-                                        type="date"
-                                        name="endDate"
-                                        value={sharedTaskData.endDate}
-                                        onChange={handleShareChange}
-                                    />
+                                    sx={{fontSize: 13, mt:2}} />
                                 </FormControl>
 
                                 {/* Render dynamic email inputs */}
-                                {sharedTaskData.memberEmails.map((email, index) => (
+                                {/* only rendering the email field, if the checkBox is checkedi.e. allowed to be added */}
+                                {isAllowedtoAdd && sharedTaskData.memberEmails.map((email, index) => (
                                     <FormControl key={index} required>
                                         <FormLabel sx={{ mt: 2, color: '#37271b' }}>Member {index + 1}</FormLabel>
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -560,7 +483,7 @@ function TodoList(){
                                                     bgcolor: "white",
                                                     color: "black",
                                                     border: "none",
-                                                    width: index > 0 ? "300px" : "350px",
+                                                    width: "300px",
                                                     boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
                                                 }}
                                                 type="email"
@@ -568,7 +491,7 @@ function TodoList(){
                                                 value={email}
                                                 onChange={(e) => handleEmailChange(index, e.target.value)}
                                             />
-                                            {index > 0 && (
+                                            {index >= 0 && (
                                                 <Button 
                                                     type="button" 
                                                     color="danger" 
@@ -586,6 +509,8 @@ function TodoList(){
                                 ))}
                                 
                                 <Button
+                                // the button is disabed, untill the checkedbox isAllowedtoAdd
+                                    disabled={!isAllowedtoAdd}
                                     type="button"
                                     onClick={addNewEmail}
                                     color="primary"
@@ -599,7 +524,6 @@ function TodoList(){
                                 > 
                                 Add member
                                 </Button>
-
                                 <Button
                                 type="submit"
                                     color="primary"
@@ -615,8 +539,7 @@ function TodoList(){
                                 </form>
                             </ModalDialog>
                     </Modal>
-{/* ======================================================================================================================= */}
-{/* ======================================================================================================================= */}
+{/* ====================================================================================================================== */}
                 </Box>
 
                 <Box sx={{display: "flex",

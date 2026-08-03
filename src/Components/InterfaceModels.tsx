@@ -21,10 +21,10 @@ interface TaskModel{
 }
 
 interface SharedTaskModel{
-    title: string;
-    description: string;
-    startDate: string; //DATE
-    endDate: string;
+    // title: string;
+    // description: string;
+    // startDate: string; //DATE
+    // endDate: string;
     memberEmails: string[];
 }
 
