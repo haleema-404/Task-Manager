@@ -42,9 +42,10 @@ function Login (){
         login(data.access_token);
         navigate('/'); 
         } 
-        catch (error) {
+        catch (error: any) {
         console.error("Backend login error:", error);
-        setErrorMessage("Could not connect to the server.");
+        const errorMsg = error.response.data.detail
+        setErrorMessage(errorMsg);
         }
 
     };
